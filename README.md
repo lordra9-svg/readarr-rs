@@ -85,6 +85,17 @@ curl -X POST http://localhost:8787/api/v1/author \
   -d '{"name":"Frank Herbert"}'
 ```
 
+## Static musl build
+
+```bash
+rustup target add x86_64-unknown-linux-musl
+MUSL_CC=/path/to/x86_64-linux-musl-gcc ./scripts/build-musl.sh
+```
+
+The result is a static-pie binary at
+`target/x86_64-unknown-linux-musl/release/readarr-rs`. On distributions with
+`musl-tools`, use `MUSL_CC=musl-gcc`.
+
 ## Test
 
 ```bash
