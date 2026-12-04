@@ -1,20 +1,17 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use chrono::Utc;
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::error::ApiError;
 use crate::models::{Author, CreateAuthor, UpdateAuthor};
 
-const AUTHOR_COLUMNS: &str =
-    "id, foreign_author_id, name, sort_name, description, monitored, created_at, updated_at";
-
 pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<Author>>, ApiError> {
-    let authors = sqlx::query_as::<_, Author>(&format!(
-        "SELECT {AUTHOR_COLUMNS} FROM authors ORDER BY sort_name COLLATE NOCASE, name COLLATE NOCASE"
-    ))
+    let authors = sqlx::query_as::<_, Author>(
+        "SELECT id, foreign_author_id, name, sort_name, description, monitored, created_at, updated_at
+         FROM authors ORDER BY sort_name COLLATE NOCASE, name COLLATE NOCASE",
+    )
     .fetch_all(&state.pool)
     .await?;
 
@@ -41,13 +38,13 @@ pub async fn create(
     let foreign_author_id = input
         .foreign_author_id
         .unwrap_or_else(|| format!("local-author-{}", Uuid::new_v4()));
-    let now = Utc::now().to_rfc3339();
+    let now = crate::now_rfc3339();
 
-    let author = sqlx::query_as::<_, Author>(&format!(
+    let author = sqlx::query_as::<_, Author>(
         "INSERT INTO authors (foreign_author_id, name, sort_name, description, monitored, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)
-         RETURNING {AUTHOR_COLUMNS}"
-    ))
+         RETURNING id, foreign_author_id, name, sort_name, description, monitored, created_at, updated_at",
+    )
     .bind(&foreign_author_id)
     .bind(name)
     .bind(sort_name(name))
@@ -74,17 +71,17 @@ pub async fn update(
         return Err(ApiError::BadRequest("name is required".to_string()));
     }
 
-    let updated = sqlx::query_as::<_, Author>(&format!(
+    let updated = sqlx::query_as::<_, Author>(
         "UPDATE authors
          SET name = ?, sort_name = ?, description = ?, monitored = ?, updated_at = ?
          WHERE id = ?
-         RETURNING {AUTHOR_COLUMNS}"
-    ))
+         RETURNING id, foreign_author_id, name, sort_name, description, monitored, created_at, updated_at",
+    )
     .bind(name)
     .bind(sort_name(name))
     .bind(input.description.or(existing.description))
     .bind(input.monitored.unwrap_or(existing.monitored))
-    .bind(Utc::now().to_rfc3339())
+    .bind(crate::now_rfc3339())
     .bind(id)
     .fetch_one(&state.pool)
     .await?;
@@ -109,9 +106,10 @@ pub async fn delete(
 }
 
 async fn find_author(state: &AppState, id: i64) -> Result<Author, ApiError> {
-    sqlx::query_as::<_, Author>(&format!(
-        "SELECT {AUTHOR_COLUMNS} FROM authors WHERE id = ?"
-    ))
+    sqlx::query_as::<_, Author>(
+        "SELECT id, foreign_author_id, name, sort_name, description, monitored, created_at, updated_at
+         FROM authors WHERE id = ?",
+    )
     .bind(id)
     .fetch_optional(&state.pool)
     .await?

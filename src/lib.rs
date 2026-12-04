@@ -8,8 +8,9 @@ pub mod models;
 use std::sync::Arc;
 
 use axum::Router;
-use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 use crate::metadata::MetadataProvider;
@@ -17,8 +18,14 @@ use crate::metadata::MetadataProvider;
 #[derive(Clone)]
 pub struct AppState {
     pub pool: SqlitePool,
-    pub started_at: DateTime<Utc>,
+    pub started_at: OffsetDateTime,
     pub metadata: Arc<dyn MetadataProvider>,
+}
+
+pub fn now_rfc3339() -> String {
+    OffsetDateTime::now_utc()
+        .format(&Rfc3339)
+        .unwrap_or_default()
 }
 
 pub fn build_app(state: AppState) -> Router {

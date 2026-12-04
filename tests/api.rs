@@ -14,7 +14,7 @@ async fn test_app() -> axum::Router {
 
     build_app(AppState {
         pool,
-        started_at: chrono::Utc::now(),
+        started_at: time::OffsetDateTime::now_utc(),
         metadata: Arc::new(UnconfiguredMetadataProvider),
     })
 }

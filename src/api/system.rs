@@ -12,7 +12,10 @@ pub async fn status(State(state): State<AppState>) -> Json<SystemStatus> {
     Json(SystemStatus {
         app_name: "readarr-rs",
         version: env!("CARGO_PKG_VERSION"),
-        started_at: state.started_at.to_rfc3339(),
+        started_at: state
+            .started_at
+            .format(&time::format_description::well_known::Rfc3339)
+            .unwrap_or_default(),
         database: "sqlite",
     })
 }

@@ -8,16 +8,13 @@ pub async fn connect(database_url: &str) -> Result<SqlitePool> {
     if let Some(path) = database_url
         .strip_prefix("sqlite://")
         .and_then(|rest| rest.split('?').next())
+        && path != ":memory:"
+        && !path.is_empty()
+        && let Some(parent) = std::path::Path::new(path).parent()
+        && !parent.as_os_str().is_empty()
     {
-        if path != ":memory:" && !path.is_empty() {
-            if let Some(parent) = std::path::Path::new(path).parent() {
-                if !parent.as_os_str().is_empty() {
-                    std::fs::create_dir_all(parent).with_context(|| {
-                        format!("creating database directory {}", parent.display())
-                    })?;
-                }
-            }
-        }
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("creating database directory {}", parent.display()))?;
     }
 
     let options = SqliteConnectOptions::from_str(database_url)

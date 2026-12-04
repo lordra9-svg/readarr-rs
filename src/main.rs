@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use chrono::Utc;
 use readarr_rs::config::Config;
 use readarr_rs::db;
 use readarr_rs::metadata::UnconfiguredMetadataProvider;
@@ -22,7 +21,7 @@ async fn main() -> Result<()> {
 
     let state = AppState {
         pool,
-        started_at: Utc::now(),
+        started_at: time::OffsetDateTime::now_utc(),
         metadata: Arc::new(UnconfiguredMetadataProvider),
     };
 
