@@ -3,20 +3,20 @@ use std::sync::Arc;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
+use readarr_rs::bootstrap;
+use readarr_rs::build_app;
 use readarr_rs::db;
 use readarr_rs::metadata::UnconfiguredMetadataProvider;
-use readarr_rs::{AppState, build_app};
 use serde_json::Value;
 use tower::ServiceExt;
 
 async fn test_app() -> axum::Router {
     let pool = db::connect_memory().await.expect("in-memory database");
 
-    build_app(AppState {
+    build_app(bootstrap::sqlite_state(
         pool,
-        started_at: time::OffsetDateTime::now_utc(),
-        metadata: Arc::new(UnconfiguredMetadataProvider),
-    })
+        Arc::new(UnconfiguredMetadataProvider),
+    ))
 }
 
 async fn response_json(response: axum::response::Response) -> Value {

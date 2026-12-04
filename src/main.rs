@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use anyhow::Result;
+use readarr_rs::bootstrap;
+use readarr_rs::build_app;
 use readarr_rs::config::Config;
 use readarr_rs::db;
 use readarr_rs::metadata::UnconfiguredMetadataProvider;
-use readarr_rs::{AppState, build_app};
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -18,12 +19,7 @@ async fn main() -> Result<()> {
 
     let config = Config::from_env()?;
     let pool = db::connect(&config.database_url).await?;
-
-    let state = AppState {
-        pool,
-        started_at: time::OffsetDateTime::now_utc(),
-        metadata: Arc::new(UnconfiguredMetadataProvider),
-    };
+    let state = bootstrap::sqlite_state(pool, Arc::new(UnconfiguredMetadataProvider));
 
     let app = build_app(state);
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;

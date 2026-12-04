@@ -3,6 +3,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
+use crate::services::ServiceError;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
     #[error("not found: {0}")]
@@ -15,6 +17,18 @@ pub enum ApiError {
     NotImplemented(String),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
+}
+
+impl From<ServiceError> for ApiError {
+    fn from(error: ServiceError) -> Self {
+        match error {
+            ServiceError::NotFound(message) => Self::NotFound(message),
+            ServiceError::BadRequest(message) => Self::BadRequest(message),
+            ServiceError::Conflict(message) => Self::Conflict(message),
+            ServiceError::NotImplemented(message) => Self::NotImplemented(message),
+            ServiceError::Internal(error) => Self::Internal(error),
+        }
+    }
 }
 
 impl IntoResponse for ApiError {
@@ -36,21 +50,5 @@ impl IntoResponse for ApiError {
         };
 
         (status, Json(json!({ "error": code, "message": message }))).into_response()
-    }
-}
-
-impl From<sqlx::Error> for ApiError {
-    fn from(error: sqlx::Error) -> Self {
-        match &error {
-            sqlx::Error::RowNotFound => Self::NotFound("record not found".to_string()),
-            sqlx::Error::Database(database_error) => {
-                if database_error.is_unique_violation() {
-                    Self::Conflict("record already exists".to_string())
-                } else {
-                    Self::Internal(error.into())
-                }
-            }
-            _ => Self::Internal(error.into()),
-        }
     }
 }

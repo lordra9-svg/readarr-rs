@@ -102,18 +102,34 @@ The result is a static-pie binary at
 cargo test
 ```
 
+## Architecture
+
+```text
+HTTP (Axum)  ->  services  ->  repository traits  ->  SQLite implementation
+```
+
+- **API** handlers only translate HTTP to service calls and DTOs. They contain no SQL.
+- **Services** hold domain rules: validation, sort names, ID generation, timestamps, cross-entity checks.
+- **Repositories** are traits. `repositories/sqlite` is one implementation; a Postgres or in-memory implementation only needs new repository types and a new bootstrap function.
+- **AppState** holds service objects, not a database pool.
+- `bootstrap::sqlite_state` is the composition root that wires SQLite repositories into services.
+
 ## Layout
 
 ```text
 src/
-  api/          HTTP handlers and routing
-  config.rs     environment configuration
-  db.rs         SQLite pool and migrations
-  error.rs      API error mapping
-  metadata/     provider trait and unconfigured stub
-  models.rs     database models and request/response types
-migrations/     SQLite schema
-tests/          HTTP integration tests
+  api/             HTTP handlers, routing and request DTOs
+  bootstrap.rs     composition root (SQLite state)
+  config.rs        environment configuration
+  db.rs            SQLite pool and migrations
+  error.rs         API error mapping
+  metadata/        provider trait and unconfigured stub
+  models.rs        domain/output models
+  repositories/    repository traits + SQLite implementation
+  services/        domain services (no HTTP, no SQL)
+  state.rs         AppState built from services
+migrations/        SQLite schema
+tests/             HTTP integration tests
 ```
 
 ## License

@@ -1,5 +1,6 @@
 pub mod authors;
 pub mod books;
+pub mod dto;
 pub mod metadata;
 pub mod queue;
 pub mod system;
