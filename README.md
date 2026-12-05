@@ -20,7 +20,7 @@ Implemented:
 - System status and health endpoints
 - Empty queue endpoints
 - Metadata provider trait with an unconfigured stub
-- Naming helpers: escaped braces, case-insensitive tokens, series-position padding, 255-byte truncation
+- Naming helpers: escaped braces, case-insensitive tokens, series-position padding, series-suffix cleanup, 255-byte truncation
 - Media extension classification, including `.mka` and `.opus`
 - URL path resolution with dot segments, Unicode-normalized path comparison and absolute library path validation
 - Integration tests covering the API

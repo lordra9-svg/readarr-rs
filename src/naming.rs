@@ -110,6 +110,58 @@ pub fn format_series_position(position: &str, format: &str) -> String {
     format!("{number:0width$}{}", &start[digits..], width = format.len())
 }
 
+/// Remove a trailing Audible-style series marker from a search title.
+///
+/// Handles `, Book 1`, `Book 6`, `Volume 2` and `Book 7 of 7`. A title that is
+/// only a marker is kept unchanged.
+pub fn strip_series_suffix(title: &str) -> String {
+    let trimmed = title.trim();
+    let lower = trimmed.to_lowercase();
+
+    for marker in [
+        ", book ",
+        " book ",
+        ", volume ",
+        " volume ",
+        ", vol. ",
+        " vol. ",
+    ] {
+        let Some(position) = lower.rfind(marker) else {
+            continue;
+        };
+
+        let start = position + marker.len();
+        let digits = lower[start..]
+            .chars()
+            .take_while(|ch| ch.is_ascii_digit())
+            .count();
+
+        if digits == 0 {
+            continue;
+        }
+
+        let remainder = lower[start + digits..].trim();
+
+        if !remainder.is_empty() && !is_of_count(remainder) {
+            continue;
+        }
+
+        let stripped = trimmed[..position].trim_end();
+
+        if !stripped.is_empty() {
+            return stripped.to_string();
+        }
+    }
+
+    trimmed.to_string()
+}
+
+fn is_of_count(value: &str) -> bool {
+    value
+        .strip_prefix("of ")
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,6 +215,29 @@ mod tests {
         assert_eq!(format_series_position("2.5", "00"), "02.5");
         assert_eq!(format_series_position("2, Part 1", "00"), "02, Part 1");
         assert_eq!(format_series_position("1-3", "00"), "01-3");
+    }
+
+    #[test]
+    fn strips_trailing_series_markers_from_search_titles() {
+        assert_eq!(
+            strip_series_suffix("Harry Potter and the Sorcerer's Stone, Book 1"),
+            "Harry Potter and the Sorcerer's Stone"
+        );
+        assert_eq!(
+            strip_series_suffix("Harry Potter and the Half-Blood Prince Book 6"),
+            "Harry Potter and the Half-Blood Prince"
+        );
+        assert_eq!(
+            strip_series_suffix("Harry Potter and the Deathly Hallows Book 7 of 7"),
+            "Harry Potter and the Deathly Hallows"
+        );
+    }
+
+    #[test]
+    fn keeps_titles_that_are_only_a_marker_or_have_no_marker() {
+        assert_eq!(strip_series_suffix("Book 6"), "Book 6");
+        assert_eq!(strip_series_suffix("A Normal Title"), "A Normal Title");
+        assert_eq!(strip_series_suffix("Book 6 of 7"), "Book 6 of 7");
     }
 
     #[test]
