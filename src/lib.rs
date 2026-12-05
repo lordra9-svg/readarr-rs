@@ -3,11 +3,15 @@ pub mod bootstrap;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod media;
 pub mod metadata;
 pub mod models;
+pub mod naming;
+pub mod paths;
 pub mod repositories;
 pub mod services;
 pub mod state;
+pub mod url;
 
 use axum::Router;
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
