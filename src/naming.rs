@@ -78,6 +78,38 @@ pub fn truncate(value: &str, max_bytes: usize) -> &str {
     &value[..end]
 }
 
+/// Format the leading integer of a free-text series position.
+///
+/// Positions such as `2.5`, `2, Part 1` or `1-3` keep their remainder; only the
+/// leading number is padded. A format consisting of zeroes (`00`, `000`) sets the
+/// minimum width, matching `{Book SeriesPosition:00}`. Other formats and
+/// non-numeric positions are returned unchanged.
+pub fn format_series_position(position: &str, format: &str) -> String {
+    if position.trim().is_empty() || format.is_empty() {
+        return position.to_string();
+    }
+
+    let start = position.trim_start();
+    let digits = start
+        .char_indices()
+        .take_while(|(_, ch)| ch.is_ascii_digit())
+        .count();
+
+    if digits == 0 {
+        return position.to_string();
+    }
+
+    let Ok(number) = start[..digits].parse::<u64>() else {
+        return position.to_string();
+    };
+
+    if !format.chars().all(|ch| ch == '0') {
+        return position.to_string();
+    }
+
+    format!("{number:0width$}{}", &start[digits..], width = format.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -121,6 +153,22 @@ mod tests {
         assert_eq!(truncate("aébc", 3), "aé");
         assert_eq!(truncate("aébc", 4), "aéb");
         assert_eq!(truncate("aébc", 5), "aébc");
+    }
+
+    #[test]
+    fn formats_series_position_leading_integer() {
+        assert_eq!(format_series_position("1", "00"), "01");
+        assert_eq!(format_series_position("10", "00"), "10");
+        assert_eq!(format_series_position("3", "000"), "003");
+        assert_eq!(format_series_position("2.5", "00"), "02.5");
+        assert_eq!(format_series_position("2, Part 1", "00"), "02, Part 1");
+        assert_eq!(format_series_position("1-3", "00"), "01-3");
+    }
+
+    #[test]
+    fn leaves_non_numeric_series_positions_alone() {
+        assert_eq!(format_series_position("Prequel", "00"), "Prequel");
+        assert_eq!(format_series_position("3", "D3"), "3");
     }
 
     #[test]
