@@ -112,20 +112,13 @@ pub fn format_series_position(position: &str, format: &str) -> String {
 
 /// Remove a trailing Audible-style series marker from a search title.
 ///
-/// Handles `, Book 1`, `Book 6`, `Volume 2` and `Book 7 of 7`. A title that is
-/// only a marker is kept unchanged.
+/// Handles `, Book 1`, `Book 6` and `Book 7 of 7`. Volume numbers are part
+/// of the title and are kept. A title that is only a marker is kept unchanged.
 pub fn strip_series_suffix(title: &str) -> String {
     let trimmed = title.trim();
     let lower = trimmed.to_lowercase();
 
-    for marker in [
-        ", book ",
-        " book ",
-        ", volume ",
-        " volume ",
-        ", vol. ",
-        " vol. ",
-    ] {
+    for marker in [", book ", " book "] {
         let Some(position) = lower.rfind(marker) else {
             continue;
         };
@@ -230,6 +223,15 @@ mod tests {
         assert_eq!(
             strip_series_suffix("Harry Potter and the Deathly Hallows Book 7 of 7"),
             "Harry Potter and the Deathly Hallows"
+        );
+    }
+
+    #[test]
+    fn keeps_volume_numbers_in_titles() {
+        assert_eq!(strip_series_suffix("Naruto Vol. 1"), "Naruto Vol. 1");
+        assert_eq!(
+            strip_series_suffix("Collected Poems, Volume 1"),
+            "Collected Poems, Volume 1"
         );
     }
 
