@@ -5,7 +5,9 @@ use readarr_rs::bootstrap;
 use readarr_rs::build_app;
 use readarr_rs::config::Config;
 use readarr_rs::db;
+use readarr_rs::metadata::MetadataProvider;
 use readarr_rs::metadata::UnconfiguredMetadataProvider;
+use readarr_rs::metadata::openlibrary::OpenLibraryProvider;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -19,7 +21,11 @@ async fn main() -> Result<()> {
 
     let config = Config::from_env()?;
     let pool = db::connect(&config.database_url).await?;
-    let state = bootstrap::sqlite_state(pool, Arc::new(UnconfiguredMetadataProvider));
+    let metadata: Arc<dyn MetadataProvider> = match config.metadata_provider.as_str() {
+        "openlibrary" => Arc::new(OpenLibraryProvider::new(&config.openlibrary_url)?),
+        _ => Arc::new(UnconfiguredMetadataProvider),
+    };
+    let state = bootstrap::sqlite_state(pool, metadata);
 
     let app = build_app(state);
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;

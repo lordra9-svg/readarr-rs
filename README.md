@@ -4,9 +4,9 @@ A book automation server written in Rust, inspired by Readarr. The project is
 MIT licensed and intentionally starts with a small, testable core: authors,
 books, editions, a SQLite database, and a versioned HTTP API.
 
-Metadata is **not implemented yet**. The API exposes a metadata status endpoint
-and a search endpoint that returns `501 Not Implemented` until a provider is
-wired in.
+Metadata uses **OpenLibrary** by default: keyless, free, and throttled to a
+polite request rate. The provider supports search plus author and work lookups.
+Set `READARR_RS_METADATA_PROVIDER=none` to run without metadata.
 
 ## Status
 
@@ -19,7 +19,7 @@ Implemented:
 - Edition creation/listing per book
 - System status and health endpoints
 - Empty queue endpoints
-- Metadata provider trait with an unconfigured stub
+- OpenLibrary metadata provider (search, authors, works) with an unconfigured fallback
 - Naming helpers: escaped braces, case-insensitive tokens, series-position padding, series-suffix cleanup, 255-byte truncation
 - Media extension classification, including `.mka` and `.opus`
 - URL path resolution with dot segments, Unicode-normalized path comparison and absolute library path validation
@@ -27,7 +27,7 @@ Implemented:
 
 Planned:
 
-- Metadata providers (rreading-glasses / Goodreads / Hardcover)
+- Additional metadata providers (Hardcover / rreading-glasses)
 - Indexers and download clients
 - Import pipeline and file organization
 - Quality and metadata profiles
@@ -52,6 +52,8 @@ Environment:
 | `READARR_RS_HOST` | `0.0.0.0` |
 | `READARR_RS_PORT` | `8787` |
 | `READARR_RS_DATABASE_URL` | `sqlite://data/readarr-rs.db?mode=rwc` |
+| `READARR_RS_METADATA_PROVIDER` | `openlibrary` (`none` disables metadata) |
+| `READARR_RS_OPENLIBRARY_URL` | `https://openlibrary.org` |
 
 ## API
 

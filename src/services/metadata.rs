@@ -26,7 +26,7 @@ impl MetadataService {
         MetadataStatus {
             configured: self.provider.is_configured(),
             provider: self.provider.name(),
-            planned: true,
+            planned: !self.provider.is_configured(),
         }
     }
 
