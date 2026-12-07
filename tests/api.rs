@@ -211,3 +211,29 @@ async fn queue_is_empty() {
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response_json(response).await.as_array().unwrap().len(), 0);
 }
+
+#[tokio::test]
+async fn metadata_status_reports_openlibrary() {
+    let pool = db::connect_memory().await.expect("in-memory database");
+    let provider =
+        readarr_rs::metadata::openlibrary::OpenLibraryProvider::new("http://127.0.0.1:9")
+            .expect("provider");
+
+    let app = build_app(bootstrap::sqlite_state(pool, Arc::new(provider)));
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/metadata/status")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response_json(response).await;
+    assert_eq!(body["configured"], true);
+    assert_eq!(body["provider"], "openlibrary");
+    assert_eq!(body["planned"], false);
+}

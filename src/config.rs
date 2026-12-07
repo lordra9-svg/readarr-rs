@@ -7,6 +7,8 @@ pub struct Config {
     pub host: String,
     pub port: u16,
     pub database_url: String,
+    pub metadata_provider: String,
+    pub openlibrary_url: String,
 }
 
 impl Config {
@@ -23,11 +25,24 @@ impl Config {
             .unwrap_or(8787);
         let database_url = env::var("READARR_RS_DATABASE_URL")
             .unwrap_or_else(|_| "sqlite://data/readarr-rs.db?mode=rwc".to_string());
+        let metadata_provider = env::var("READARR_RS_METADATA_PROVIDER")
+            .unwrap_or_else(|_| "openlibrary".to_string())
+            .to_ascii_lowercase();
+        let openlibrary_url = env::var("READARR_RS_OPENLIBRARY_URL")
+            .unwrap_or_else(|_| "https://openlibrary.org".to_string());
+
+        if metadata_provider != "openlibrary" && metadata_provider != "none" {
+            anyhow::bail!(
+                "READARR_RS_METADATA_PROVIDER must be 'openlibrary' or 'none', got '{metadata_provider}'"
+            );
+        }
 
         Ok(Self {
             host,
             port,
             database_url,
+            metadata_provider,
+            openlibrary_url,
         })
     }
 }

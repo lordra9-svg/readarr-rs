@@ -1,6 +1,8 @@
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
+pub mod openlibrary;
+
 #[derive(Debug, thiserror::Error)]
 pub enum MetadataError {
     #[error("metadata provider is not configured")]
