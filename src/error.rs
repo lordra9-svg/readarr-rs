@@ -15,6 +15,8 @@ pub enum ApiError {
     Conflict(String),
     #[error("not implemented: {0}")]
     NotImplemented(String),
+    #[error("unauthorized: {0}")]
+    Unauthorized(String),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }
@@ -26,6 +28,7 @@ impl From<ServiceError> for ApiError {
             ServiceError::BadRequest(message) => Self::BadRequest(message),
             ServiceError::Conflict(message) => Self::Conflict(message),
             ServiceError::NotImplemented(message) => Self::NotImplemented(message),
+            ServiceError::Unauthorized(message) => Self::Unauthorized(message),
             ServiceError::Internal(error) => Self::Internal(error),
         }
     }
@@ -38,6 +41,7 @@ impl IntoResponse for ApiError {
             Self::BadRequest(_) => (StatusCode::BAD_REQUEST, "bad_request"),
             Self::Conflict(_) => (StatusCode::CONFLICT, "conflict"),
             Self::NotImplemented(_) => (StatusCode::NOT_IMPLEMENTED, "not_implemented"),
+            Self::Unauthorized(_) => (StatusCode::UNAUTHORIZED, "unauthorized"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error"),
         };
 

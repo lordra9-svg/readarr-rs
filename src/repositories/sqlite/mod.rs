@@ -1,8 +1,10 @@
+mod auth;
 mod authors;
 mod books;
 mod editions;
 mod rows;
 
+pub use auth::SqliteAuthRepository;
 pub use authors::SqliteAuthorRepository;
 pub use books::SqliteBookRepository;
 pub use editions::SqliteEditionRepository;

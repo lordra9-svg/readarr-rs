@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod authors;
 pub mod books;
 pub mod dto;
@@ -6,12 +7,21 @@ pub mod queue;
 pub mod system;
 
 use axum::Router;
-use axum::routing::get;
+use axum::routing::{get, post};
 
 use crate::AppState;
 
-pub fn router() -> Router<AppState> {
+pub fn public_router() -> Router<AppState> {
     Router::new()
+        .route("/auth/status", get(auth::status))
+        .route("/auth/setup", post(auth::setup))
+        .route("/auth/login", post(auth::login))
+        .route("/auth/logout", post(auth::logout))
+}
+
+pub fn protected_router() -> Router<AppState> {
+    Router::new()
+        .route("/auth/me", get(auth::me))
         .route("/system/status", get(system::status))
         .route("/system/health", get(system::health))
         .route("/author", get(authors::list).post(authors::create))

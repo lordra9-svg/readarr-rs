@@ -2,6 +2,7 @@ use async_trait::async_trait;
 
 use crate::models::{Author, Book, Edition};
 
+pub mod auth;
 pub mod sqlite;
 
 #[derive(Debug, thiserror::Error)]

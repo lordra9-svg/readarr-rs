@@ -8,11 +8,17 @@ Metadata uses **OpenLibrary** by default: keyless, free, and throttled to a
 polite request rate. The provider supports search plus author and work lookups.
 Set `READARR_RS_METADATA_PROVIDER=none` to run without metadata.
 
+All `/api/v1` routes except `auth/status`, `auth/setup`, `auth/login` and
+`auth/logout` require authentication: either a session cookie from
+`POST /api/v1/auth/login` or an `X-Api-Key` header. On a fresh database, call
+`POST /api/v1/auth/setup` once to create the first user. The API key is
+generated on first use and logged.
+
 ## Status
 
 Implemented:
 
-- Axum HTTP server with tracing and permissive CORS
+- Axum HTTP server with tracing and authentication middleware
 - SQLite storage with migrations
 - Author CRUD
 - Book CRUD
@@ -23,6 +29,7 @@ Implemented:
 - Naming helpers: escaped braces, case-insensitive tokens, series-position padding, series-suffix cleanup, 255-byte truncation
 - Media extension classification, including `.mka` and `.opus`
 - URL path resolution with dot segments, Unicode-normalized path comparison and absolute library path validation
+- Session-cookie and API-key authentication with first-run setup
 - Integration tests covering the API
 
 Planned:
@@ -54,11 +61,20 @@ Environment:
 | `READARR_RS_DATABASE_URL` | `sqlite://data/readarr-rs.db?mode=rwc` |
 | `READARR_RS_METADATA_PROVIDER` | `openlibrary` (`none` disables metadata) |
 | `READARR_RS_OPENLIBRARY_URL` | `https://openlibrary.org` |
+| `READARR_RS_API_KEY` | generated on first use and stored in the database |
+| `READARR_RS_SECURE_COOKIES` | `false` (set `true` behind HTTPS) |
 
 ## API
 
 ```text
 GET    /health
+
+POST   /api/v1/auth/setup
+POST   /api/v1/auth/login
+POST   /api/v1/auth/logout
+GET    /api/v1/auth/status
+GET    /api/v1/auth/me
+
 GET    /api/v1/system/status
 GET    /api/v1/system/health
 
@@ -85,8 +101,13 @@ GET    /api/v1/queue
 Example:
 
 ```bash
+curl -X POST http://localhost:8787/api/v1/auth/setup \
+  -H 'content-type: application/json' \
+  -d '{"username":"admin","password":"a-long-password"}'
+
 curl -X POST http://localhost:8787/api/v1/author \
   -H 'content-type: application/json' \
+  -H 'x-api-key: <key>' \
   -d '{"name":"Frank Herbert"}'
 ```
 
