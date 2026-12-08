@@ -26,7 +26,7 @@ Implemented:
 - System status and health endpoints
 - Empty queue endpoints
 - OpenLibrary metadata provider (search, authors, works) with an unconfigured fallback
-- Naming helpers: escaped braces, case-insensitive tokens, series-position padding, series-suffix cleanup, 255-byte truncation
+- Naming helpers: escaped braces, case-insensitive tokens, series-position padding, series-suffix cleanup, apostrophe-stripped search fallback, 255-byte truncation
 - Media extension classification, including `.mka` and `.opus`
 - URL path resolution with dot segments, Unicode-normalized path comparison and absolute library path validation
 - Session-cookie and API-key authentication with first-run setup

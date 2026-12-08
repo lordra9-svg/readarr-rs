@@ -155,6 +155,53 @@ fn is_of_count(value: &str) -> bool {
         .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()))
 }
 
+/// Remove apostrophes from a search query and collapse the separators left behind.
+///
+/// Indexers sometimes drop or mishandle `'`, `’` and `` ` ``, returning no results
+/// for titles such as `Memory's Flame`. Callers try the original query first and
+/// use this as a fallback. A query without apostrophes is returned unchanged.
+pub fn strip_apostrophes(query: &str) -> String {
+    if !query.contains(['\'', '’', '`']) {
+        return query.to_string();
+    }
+
+    let stripped = query.replace(['\'', '’', '`'], "");
+    let mut collapsed = stripped;
+
+    while collapsed.contains("++") {
+        collapsed = collapsed.replace("++", "+");
+    }
+
+    collapsed
+        .trim_matches(|character| character == '+' || character == ' ')
+        .to_string()
+}
+
+#[cfg(test)]
+mod apostrophe_tests {
+    use super::*;
+
+    #[test]
+    fn strips_straight_curly_and_backtick_apostrophes() {
+        assert_eq!(strip_apostrophes("Memory's+Flame"), "Memorys+Flame");
+        assert_eq!(strip_apostrophes("Memory’s+Flame"), "Memorys+Flame");
+        assert_eq!(strip_apostrophes("Memory`s+Flame"), "Memorys+Flame");
+    }
+
+    #[test]
+    fn collapses_separators_left_by_stripping() {
+        assert_eq!(
+            strip_apostrophes("Author++Memory's++Flame"),
+            "Author+Memorys+Flame"
+        );
+    }
+
+    #[test]
+    fn leaves_queries_without_apostrophes_alone() {
+        assert_eq!(strip_apostrophes("Storm+Front"), "Storm+Front");
+        assert_eq!(strip_apostrophes("++!"), "++!");
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
