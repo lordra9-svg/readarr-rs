@@ -9,6 +9,8 @@ pub struct Config {
     pub database_url: String,
     pub metadata_provider: String,
     pub openlibrary_url: String,
+    pub api_key: Option<String>,
+    pub secure_cookies: bool,
 }
 
 impl Config {
@@ -30,6 +32,10 @@ impl Config {
             .to_ascii_lowercase();
         let openlibrary_url = env::var("READARR_RS_OPENLIBRARY_URL")
             .unwrap_or_else(|_| "https://openlibrary.org".to_string());
+        let api_key = env::var("READARR_RS_API_KEY").ok();
+        let secure_cookies = env::var("READARR_RS_SECURE_COOKIES")
+            .map(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+            .unwrap_or(false);
 
         if metadata_provider != "openlibrary" && metadata_provider != "none" {
             anyhow::bail!(
@@ -43,6 +49,8 @@ impl Config {
             database_url,
             metadata_provider,
             openlibrary_url,
+            api_key,
+            secure_cookies,
         })
     }
 }

@@ -15,7 +15,7 @@ Scope: `lordra9-svg/readarr-rs` (`main` @ `93ba495`).
 | SQL | all queries use bound parameters |
 | OpenLibrary query input | URL-encoded through `reqwest::Url` |
 
-Residual risk: the HTTP API has **no authentication**, `CorsLayer::permissive()` allows any origin, and the default bind is `0.0.0.0:8787`. This is acceptable only on a trusted network or behind a reverse proxy with authentication.
+Residual risk: the default bind is still `0.0.0.0:8787`, login attempts are not rate-limited, and the generated API key is written to the startup log. Use `READARR_RS_SECURE_COOKIES=true` behind HTTPS and restrict network exposure.
 
 ## Performance
 

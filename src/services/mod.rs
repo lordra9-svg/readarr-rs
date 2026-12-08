@@ -1,7 +1,9 @@
+pub mod auth;
 pub mod authors;
 pub mod books;
 pub mod metadata;
 
+pub use auth::{AuthService, AuthStatus, AuthUser};
 pub use authors::AuthorService;
 pub use books::BookService;
 pub use metadata::MetadataService;
@@ -21,6 +23,8 @@ pub enum ServiceError {
     Conflict(String),
     #[error("not implemented: {0}")]
     NotImplemented(String),
+    #[error("unauthorized: {0}")]
+    Unauthorized(String),
     #[error(transparent)]
     Internal(#[from] anyhow::Error),
 }

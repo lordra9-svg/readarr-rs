@@ -25,7 +25,15 @@ async fn main() -> Result<()> {
         "openlibrary" => Arc::new(OpenLibraryProvider::new(&config.openlibrary_url)?),
         _ => Arc::new(UnconfiguredMetadataProvider),
     };
-    let state = bootstrap::sqlite_state(pool, metadata);
+    let state = bootstrap::sqlite_state(
+        pool,
+        metadata,
+        config.api_key.clone(),
+        config.secure_cookies,
+    );
+
+    // Ensure the API key exists and is logged before serving requests.
+    state.auth.api_key().await?;
 
     let app = build_app(state);
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;

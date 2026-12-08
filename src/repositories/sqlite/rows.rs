@@ -3,6 +3,14 @@ use sqlx::FromRow;
 use crate::models::{Author, Book, Edition};
 
 #[derive(FromRow)]
+pub struct UserRow {
+    pub id: i64,
+    pub identifier: String,
+    pub username: String,
+    pub password_hash: String,
+}
+
+#[derive(FromRow)]
 pub struct AuthorRow {
     pub id: i64,
     pub foreign_author_id: String,
