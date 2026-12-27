@@ -662,6 +662,34 @@ async fn indexer_crud_lifecycle_and_masking() {
 }
 
 #[tokio::test]
+async fn indexer_rejects_generated_config_contract_over_limit() {
+    let app = test_app().await;
+    let implementation = "a".repeat(100);
+    let payload = json!({
+        "name": "Long Implementation",
+        "implementation": implementation,
+        "fields": [{"name": "baseUrl", "value": "http://example.invalid"}]
+    });
+    let create = send(&app, "POST", "/api/v1/indexer", Some(payload.clone())).await;
+    assert_eq!(create.status(), StatusCode::BAD_REQUEST);
+    let errors = response_json(create).await;
+    assert!(errors.as_array().unwrap().iter().any(|error| {
+        error["propertyName"] == "configContract"
+            && error["errorMessage"] == "Config contract must be 100 characters or fewer"
+    }));
+
+    let probe = send(&app, "POST", "/api/v1/indexer/test", Some(payload.clone())).await;
+    assert_eq!(probe.status(), StatusCode::BAD_REQUEST);
+
+    let mut explicit = payload;
+    explicit["configContract"] = json!("CustomSettings");
+    let created = send(&app, "POST", "/api/v1/indexer", Some(explicit)).await;
+    assert_eq!(created.status(), StatusCode::CREATED);
+    let created = response_json(created).await;
+    assert_eq!(created["configContract"], "CustomSettings");
+}
+
+#[tokio::test]
 async fn indexer_list_is_sorted_case_insensitively() {
     let app = test_app().await;
 
