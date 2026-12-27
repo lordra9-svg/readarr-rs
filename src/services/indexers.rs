@@ -620,10 +620,7 @@ fn resolve_secret_fields(
     for (index, mut field) in fields {
         if is_secret_field(&field.name) && field.value.as_str() == Some(MASKED_SECRET) {
             let existing_value = existing.and_then(|fields| {
-                fields
-                    .iter()
-                    .find(|candidate| candidate.name.eq_ignore_ascii_case(&field.name))
-                    .map(|candidate| candidate.value.clone())
+                find_matching_field(fields, &field.name).map(|candidate| candidate.value.clone())
             });
 
             match existing_value {
@@ -714,8 +711,24 @@ fn schema_template(implementation: &str, protocol: &str) -> IndexerResource {
     }
 }
 
+fn normalized_field_name(name: &str) -> String {
+    name.to_ascii_lowercase().replace(['_', '-'], "")
+}
+
+fn find_matching_field<'a>(fields: &'a [IndexerField], name: &str) -> Option<&'a IndexerField> {
+    fields
+        .iter()
+        .find(|field| field.name.eq_ignore_ascii_case(name))
+        .or_else(|| {
+            let normalized = normalized_field_name(name);
+            fields
+                .iter()
+                .find(|field| normalized_field_name(&field.name) == normalized)
+        })
+}
+
 pub(crate) fn is_secret_field(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase().replace(['_', '-'], "");
+    let lower = normalized_field_name(name);
     lower.contains("apikey")
         || lower.contains("password")
         || lower.contains("token")
@@ -844,6 +857,24 @@ mod tests {
         assert_eq!(protocol_for("Newznab", "NewznabSettings"), "usenet");
         assert_eq!(protocol_for("Custom", "TorznabSettings"), "torrent");
         assert_eq!(protocol_for("Custom", "CustomSettings"), "usenet");
+    }
+
+    #[test]
+    fn masked_placeholder_restores_non_string_secret_with_normalized_name() {
+        let mut errors = Vec::new();
+        let parsed = parse_fields(
+            &serde_json::json!([{"name": "apiKey", "value": MASKED_SECRET}]),
+            &mut errors,
+        );
+        let existing = vec![IndexerField {
+            order: 0,
+            name: "api_key".to_string(),
+            value: serde_json::json!(12345),
+        }];
+
+        let resolved = resolve_secret_fields(parsed, Some(&existing), &mut errors);
+        assert!(errors.is_empty());
+        assert_eq!(resolved[0].value, serde_json::json!(12345));
     }
 
     struct RacingRepository {

@@ -24,6 +24,7 @@ Implemented:
 - Book CRUD
 - Edition creation/listing per book
 - Indexer provider API for Newznab/Torznab indexers with secret field masking
+  (secret-like names, including `_`/`-` variants, with any non-empty value)
 - System status and health endpoints
 - Empty queue endpoints
 - OpenLibrary metadata provider (search, authors, works) with an unconfigured fallback
