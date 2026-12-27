@@ -2,12 +2,14 @@ mod auth;
 mod authors;
 mod books;
 mod editions;
+mod indexers;
 mod rows;
 
 pub use auth::SqliteAuthRepository;
 pub use authors::SqliteAuthorRepository;
 pub use books::SqliteBookRepository;
 pub use editions::SqliteEditionRepository;
+pub use indexers::SqliteIndexerRepository;
 
 use crate::repositories::RepositoryError;
 
