@@ -627,7 +627,7 @@ fn resolve_secret_fields(
             });
 
             match existing_value {
-                Some(value) if matches!(&value, Value::String(text) if !text.is_empty()) => {
+                Some(value) if has_non_empty_value(&value) => {
                     field.value = value;
                 }
                 _ => {
@@ -715,11 +715,19 @@ fn schema_template(implementation: &str, protocol: &str) -> IndexerResource {
 }
 
 pub(crate) fn is_secret_field(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
+    let lower = name.to_ascii_lowercase().replace(['_', '-'], "");
     lower.contains("apikey")
         || lower.contains("password")
         || lower.contains("token")
         || lower.contains("secret")
+}
+
+fn has_non_empty_value(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::String(text) => !text.is_empty(),
+        _ => true,
+    }
 }
 
 fn mask_fields(fields: &[IndexerField]) -> Vec<IndexerField> {
@@ -727,9 +735,7 @@ fn mask_fields(fields: &[IndexerField]) -> Vec<IndexerField> {
         .iter()
         .map(|field| {
             let mut masked = field.clone();
-            if is_secret_field(&masked.name)
-                && matches!(&masked.value, Value::String(text) if !text.is_empty())
-            {
+            if is_secret_field(&masked.name) && has_non_empty_value(&masked.value) {
                 masked.value = Value::String(MASKED_SECRET.to_string());
             }
             masked
@@ -757,6 +763,9 @@ mod tests {
     #[test]
     fn secret_fields_are_detected_case_insensitively() {
         assert!(is_secret_field("apiKey"));
+        assert!(is_secret_field("api_key"));
+        assert!(is_secret_field("api-key"));
+        assert!(is_secret_field("X-API-Key"));
         assert!(is_secret_field("password"));
         assert!(is_secret_field("indexerToken"));
         assert!(is_secret_field("clientSecret"));
@@ -788,6 +797,28 @@ mod tests {
         assert_eq!(masked[0].value, Value::String(MASKED_SECRET.to_string()));
         assert_eq!(masked[1].value, Value::String(String::new()));
         assert_eq!(masked[2].value, serde_json::json!([2000]));
+
+        let non_string = vec![
+            IndexerField {
+                order: 0,
+                name: "api_key".to_string(),
+                value: serde_json::json!(12345),
+            },
+            IndexerField {
+                order: 1,
+                name: "api-key".to_string(),
+                value: serde_json::json!({"nested": true}),
+            },
+            IndexerField {
+                order: 2,
+                name: "token".to_string(),
+                value: Value::Null,
+            },
+        ];
+        let masked = mask_fields(&non_string);
+        assert_eq!(masked[0].value, Value::String(MASKED_SECRET.to_string()));
+        assert_eq!(masked[1].value, Value::String(MASKED_SECRET.to_string()));
+        assert_eq!(masked[2].value, Value::Null);
     }
 
     #[test]
