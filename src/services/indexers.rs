@@ -716,15 +716,22 @@ fn normalized_field_name(name: &str) -> String {
 }
 
 fn find_matching_field<'a>(fields: &'a [IndexerField], name: &str) -> Option<&'a IndexerField> {
-    fields
+    if let Some(field) = fields
         .iter()
         .find(|field| field.name.eq_ignore_ascii_case(name))
-        .or_else(|| {
-            let normalized = normalized_field_name(name);
-            fields
-                .iter()
-                .find(|field| normalized_field_name(&field.name) == normalized)
-        })
+    {
+        return Some(field);
+    }
+
+    let normalized = normalized_field_name(name);
+    let mut matches = fields
+        .iter()
+        .filter(|field| normalized_field_name(&field.name) == normalized);
+    let candidate = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    Some(candidate)
 }
 
 pub(crate) fn is_secret_field(name: &str) -> bool {
@@ -875,6 +882,35 @@ mod tests {
         let resolved = resolve_secret_fields(parsed, Some(&existing), &mut errors);
         assert!(errors.is_empty());
         assert_eq!(resolved[0].value, serde_json::json!(12345));
+    }
+
+    #[test]
+    fn ambiguous_normalized_secret_alias_is_rejected() {
+        let mut errors = Vec::new();
+        let parsed = parse_fields(
+            &serde_json::json!([{"name": "apiKey", "value": MASKED_SECRET}]),
+            &mut errors,
+        );
+        let existing = vec![
+            IndexerField {
+                order: 0,
+                name: "api_key".to_string(),
+                value: serde_json::json!("first"),
+            },
+            IndexerField {
+                order: 1,
+                name: "api-key".to_string(),
+                value: serde_json::json!("second"),
+            },
+        ];
+
+        let resolved = resolve_secret_fields(parsed, Some(&existing), &mut errors);
+        assert_eq!(resolved[0].value.as_str(), Some(MASKED_SECRET));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.property_name == "fields[0].value")
+        );
     }
 
     struct RacingRepository {
