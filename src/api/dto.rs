@@ -2,6 +2,7 @@ use serde::Deserialize;
 
 use crate::services::authors::{CreateAuthorInput, UpdateAuthorInput};
 use crate::services::books::{CreateBookInput, CreateEditionInput};
+use crate::services::indexers::IndexerInput;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,4 +98,38 @@ impl From<CreateEdition> for CreateEditionInput {
 #[serde(rename_all = "camelCase")]
 pub struct ListBooksQuery {
     pub author_id: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexerRequest {
+    pub id: Option<i64>,
+    pub name: Option<String>,
+    pub implementation: Option<String>,
+    pub config_contract: Option<String>,
+    pub enable_rss: Option<bool>,
+    pub enable_automatic_search: Option<bool>,
+    pub enable_interactive_search: Option<bool>,
+    pub priority: Option<i64>,
+    pub download_client_id: Option<i64>,
+    pub tags: Option<Vec<i64>>,
+    pub fields: Option<serde_json::Value>,
+}
+
+impl From<IndexerRequest> for IndexerInput {
+    fn from(value: IndexerRequest) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            implementation: value.implementation,
+            config_contract: value.config_contract,
+            enable_rss: value.enable_rss,
+            enable_automatic_search: value.enable_automatic_search,
+            enable_interactive_search: value.enable_interactive_search,
+            priority: value.priority,
+            download_client_id: value.download_client_id,
+            tags: value.tags,
+            fields: value.fields,
+        }
+    }
 }

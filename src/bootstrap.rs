@@ -8,8 +8,9 @@ use crate::repositories::AuthorRepository;
 use crate::repositories::auth::AuthRepository;
 use crate::repositories::sqlite::{
     SqliteAuthRepository, SqliteAuthorRepository, SqliteBookRepository, SqliteEditionRepository,
+    SqliteIndexerRepository,
 };
-use crate::services::{AuthService, AuthorService, BookService, MetadataService};
+use crate::services::{AuthService, AuthorService, BookService, IndexerService, MetadataService};
 use crate::state::AppState;
 
 pub fn sqlite_state(
@@ -23,7 +24,8 @@ pub fn sqlite_state(
     let auth_repository: Arc<dyn AuthRepository> =
         Arc::new(SqliteAuthRepository::new(pool.clone()));
     let book_repository = Arc::new(SqliteBookRepository::new(pool.clone()));
-    let edition_repository = Arc::new(SqliteEditionRepository::new(pool));
+    let edition_repository = Arc::new(SqliteEditionRepository::new(pool.clone()));
+    let indexer_repository = Arc::new(SqliteIndexerRepository::new(pool));
 
     let authors = Arc::new(AuthorService::new(author_repository.clone()));
     let books = Arc::new(BookService::new(
@@ -31,8 +33,16 @@ pub fn sqlite_state(
         edition_repository,
         author_repository,
     ));
+    let indexers = Arc::new(IndexerService::new(indexer_repository));
     let metadata = Arc::new(MetadataService::new(metadata));
     let auth = Arc::new(AuthService::new(auth_repository, api_key, secure_cookies));
 
-    AppState::new(authors, books, metadata, auth, OffsetDateTime::now_utc())
+    AppState::new(
+        authors,
+        books,
+        indexers,
+        metadata,
+        auth,
+        OffsetDateTime::now_utc(),
+    )
 }

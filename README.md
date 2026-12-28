@@ -23,6 +23,8 @@ Implemented:
 - Author CRUD
 - Book CRUD
 - Edition creation/listing per book
+- Indexer provider API for Newznab/Torznab indexers with secret field masking
+  (secret-like names, including `_`/`-` variants, with any non-empty value)
 - System status and health endpoints
 - Empty queue endpoints
 - OpenLibrary metadata provider (search, authors, works) with an unconfigured fallback
@@ -35,7 +37,7 @@ Implemented:
 Planned:
 
 - Additional metadata providers (Hardcover / rreading-glasses)
-- Indexers and download clients
+- Download clients
 - Import pipeline and file organization
 - Quality and metadata profiles
 - Scheduler and task queue
@@ -94,6 +96,14 @@ POST   /api/v1/book/{id}/edition
 
 GET    /api/v1/metadata/status
 GET    /api/v1/metadata/search?q=...
+
+GET    /api/v1/indexer
+POST   /api/v1/indexer
+GET    /api/v1/indexer/{id}
+PUT    /api/v1/indexer/{id}
+DELETE /api/v1/indexer/{id}
+GET    /api/v1/indexer/schema
+POST   /api/v1/indexer/test
 
 GET    /api/v1/queue
 ```
